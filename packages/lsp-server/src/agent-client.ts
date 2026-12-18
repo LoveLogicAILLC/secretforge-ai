@@ -139,6 +139,8 @@ export class AgentClient {
         headers: this.buildHeaders(),
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
         signal: controller.signal,
+        // A redirect would re-send the body (a detected secret) to another origin.
+        redirect: 'error',
       });
 
       if (!response.ok) {
@@ -181,6 +183,9 @@ export class AgentClient {
       method: 'POST',
       body: { service, environment, userId: 'lsp-user' },
     });
+    if (!result?.secret?.id) {
+      throw new Error('SecretForge API returned no secret');
+    }
     return result.secret;
   }
 

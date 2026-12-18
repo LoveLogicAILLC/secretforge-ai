@@ -260,16 +260,17 @@ export function isPlaceholder(value: string): boolean {
  */
 export function shouldReport(pattern: SecretPattern, match: RegExpExecArray): boolean {
   const full = match[0];
-  if (isPlaceholder(full)) return false;
 
   if (isEntropyGated(pattern.type)) {
-    // Group 1 is the literal value for the generic patterns.
+    // Group 1 is the literal value for the generic patterns. The match also
+    // contains the variable name, which must not count: `TODOIST_API_KEY` is a
+    // real key name, not a placeholder.
     const literal = match[1] ?? full;
     if (isPlaceholder(literal)) return false;
-    if (shannonEntropy(literal) < MIN_ENTROPY_BITS) return false;
+    return shannonEntropy(literal) >= MIN_ENTROPY_BITS;
   }
 
-  return true;
+  return !isPlaceholder(full);
 }
 
 export function getPatternsByService(service: string): SecretPattern[] {

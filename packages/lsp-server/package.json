@@ -8,8 +8,14 @@
     "secretforge-lsp": "dist/server.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LoveLogicAILLC/secretforge-ai.git",
+    "directory": "packages/lsp-server"
+  },
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch",

@@ -21,10 +21,10 @@ All notable changes to this repository are documented in this file.
 - **Breaking:** the CLI now requires Node.js `>=22.12.0` (`commander@15`). `ora@9` requires
   Node.js 20 or newer. The README and `WARP.md` prerequisites were updated to match.
 - CLI dependency upgrades: `commander` `^12.0.0` to `^15.0.0`, `ora` `^8.0.1` to `^9.4.1`,
-  `vitest` and `@vitest/coverage-v8` `^1.0.0` to `^4.1.0`. `@types/inquirer` was removed because
-  `inquirer@13` ships its own types.
+  `vitest` and `@vitest/coverage-v8` `^1.0.0` to `^4.1.0`. `inquirer@13` ships its own types, so
+  `@types/inquirer` is not needed.
 - `@secretforge/shield-action`: `@anthropic-ai/sdk` `^0.80.0` to `^0.128.0`.
-- The CLI's `add` command uses the `select` prompt type for the environment choice
+- The CLI's `init` command uses the `select` prompt type for the environment choice
   (the `list` type was renamed in `inquirer@13`).
 
 ### Fixed
@@ -63,6 +63,15 @@ All notable changes to this repository are documented in this file.
   alphanumeric runs (a single 40k-character line stalled the server for about 2 seconds); a test
   generates such inputs at runtime and fails on the old pattern. The client now sends `sf_` API keys
   as `X-API-Key`, the only header the API accepts them in, and other credentials as a Bearer token.
+- `@secretforge/lsp-server`: requests no longer follow redirects (a 307/308 would re-send a detected
+  secret to another origin), a provisioning response without a secret is rejected before the file is
+  edited, and the placeholder filter judges the literal rather than the variable name, so
+  `TODOIST_API_KEY = "..."` is no longer dropped. The package now ships its `LICENSE` and a
+  `repository` entry.
+- `@secretforge/mcp-server`: the `secretforge-mcp` binary has a `#!/usr/bin/env node` shebang so a
+  global install runs, and the `validate_security` framework list is defined once.
+- `secretforge request` reports a non-JSON provisioning response as an invalid response and only
+  reports success once `.env.local` has been written.
 
 ### Security
 

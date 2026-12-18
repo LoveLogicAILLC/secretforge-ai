@@ -51,7 +51,7 @@
   "bugs": {
     "url": "https://github.com/LoveLogicAILLC/secretforge-ai/issues"
   },
-  "homepage": "https://github.com/LoveLogicAILLC/secretforge-ai/tree/main/packages/shared#readme",
+  "homepage": "https://github.com/LoveLogicAILLC/secretforge-ai/tree/main/packages/shared",
   "engines": {
     "node": ">=18.0.0"
   }

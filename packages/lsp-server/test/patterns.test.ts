@@ -6,7 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { SECRET_PATTERNS } from '../src/patterns';
+import { SECRET_PATTERNS, shouldReport } from '../src/patterns';
 
 describe('SECRET_PATTERNS', () => {
   it.each([
@@ -28,5 +28,21 @@ describe('SECRET_PATTERNS', () => {
     const line = `const MY_SERVICE_API_KEY = "${'x'.repeat(24)}";`;
     const match = new RegExp(generic!.regex.source, generic!.regex.flags).exec(line);
     expect(match?.[1]).toBe('x'.repeat(24));
+  });
+
+  it('judges placeholders on the literal, not on the variable name', () => {
+    const generic = SECRET_PATTERNS.find((p) => p.type === 'Generic API Key')!;
+    const value = ['k9Zq', 'W3xT', 'p7Lm', 'R2vB', 'n8Yc', 'D4sH'].join('');
+    const named = (name: string) =>
+      new RegExp(generic.regex.source, generic.regex.flags).exec(`${name} = "${value}"`)!;
+
+    // `todo` and `example` appear in the name, not in the credential.
+    expect(shouldReport(generic, named('TODOIST_API_KEY'))).toBe(true);
+    expect(shouldReport(generic, named('EXAMPLE_API_KEY'))).toBe(true);
+
+    const placeholder = new RegExp(generic.regex.source, generic.regex.flags).exec(
+      `API_KEY = "your-key-goes-here-1234"`
+    )!;
+    expect(shouldReport(generic, placeholder)).toBe(false);
   });
 });

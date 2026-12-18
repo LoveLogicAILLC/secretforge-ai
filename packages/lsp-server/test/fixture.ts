@@ -129,7 +129,7 @@ export function buildFixture(seed = 0x5ec4e7): Fixture {
   const awsDocsKey = ['AKIA', 'IOSFODNN7', 'EXAMPLE'].join('');
 
   const text = `// Generated fixture — every credential here is random and inert.
-// Regenerate with: pnpm --filter @secretforge/lsp-server fixture
+// Built at runtime by buildFixture() in test/fixture.ts, so no credential is committed.
 
 // --- Expected: Error diagnostics ---
 const awsKey = "${credentials.aws}";
@@ -157,8 +157,9 @@ const placeholder = "your-api-key-here";
 // so this asserts the placeholder filter runs after the pattern.
 const docsKey = "${awsDocsKey}";
 
-// Caught by the entropy gate — repeated characters are not credentials.
-const lowEntropy = { api_key: "aaaaaaaaaaaaaaaaaaaaaaaa" };
+// Caught by the entropy gate — repeated characters are not credentials, and no
+// placeholder marker matches, so this exercises the gate itself.
+const lowEntropy = { api_key: "zzzzzzzzzzzzzzzzzzzzzzzz" };
 `;
 
   return { text, credentials, awsDocsKey };

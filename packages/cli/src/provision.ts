@@ -44,5 +44,11 @@ export async function readProvisionResponse(response: Response): Promise<Provisi
   if (!response.ok) {
     throw new Error(`Provisioning request failed: HTTP ${response.status} ${response.statusText}`);
   }
-  return parseProvisionResponse(await response.json());
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error('Invalid secret response: the body is not valid JSON');
+  }
+  return parseProvisionResponse(body);
 }

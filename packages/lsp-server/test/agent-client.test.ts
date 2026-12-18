@@ -8,7 +8,7 @@
  * tests pin the rules that stop it.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
 import { AgentClient, assertSafeApiUrl } from '../src/agent-client';
 
@@ -55,21 +55,29 @@ describe('AgentClient with a rejected endpoint', () => {
     expect(client.unavailableReason).toMatch(/https/);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('never posts a credential to a rejected endpoint', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const client = new AgentClient(hostile);
 
-    // validateSecret swallows failures by design and returns local advice.
-    // What matters is that it does so without performing a request.
+    // validateSecret swallows failures by design and returns local advice, so
+    // the fallback alone proves nothing: assert that no request was attempted.
     const result = await client.validateSecret('sk_live_would_be_exfiltrated');
 
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(result.valid).toBe(false);
     expect(result.score).toBe(0);
     expect(result.recommendations.length).toBeGreaterThan(0);
   });
 
   it('reports unhealthy rather than reaching out', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const client = new AgentClient(hostile);
     expect(await client.isHealthy()).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('surfaces the rejection on calls that do not have a fallback', async () => {
@@ -111,5 +119,28 @@ describe('AgentClient credentials', () => {
     const headers = await headersSentWith(jwt);
     expect(headers['Authorization']).toBe(`Bearer ${jwt}`);
     expect(headers['X-API-Key']).toBeUndefined();
+  });
+});
+
+describe('AgentClient requests', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('refuses to follow redirects, which would re-send the body to another origin', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ status: 'healthy' }), { status: 200 }));
+    await new AgentClient('https://api.example.com').isHealthy();
+    expect(fetchSpy.mock.calls[0][1]?.redirect).toBe('error');
+  });
+
+  it('rejects a provisioning response that carries no secret', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({}), { status: 200 })
+    );
+    await expect(
+      new AgentClient('https://api.example.com').provisionSecret('stripe')
+    ).rejects.toThrow(/no secret/);
   });
 });

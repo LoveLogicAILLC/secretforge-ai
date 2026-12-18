@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
@@ -160,7 +161,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           },
           framework: {
             type: 'string',
-            enum: ['SOC2', 'GDPR', 'HIPAA', 'PCI_DSS'],
+            enum: [...VALIDATION_FRAMEWORKS],
             description: 'Compliance framework to validate against',
           },
         },

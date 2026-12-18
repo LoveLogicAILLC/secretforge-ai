@@ -113,7 +113,8 @@ on a `service` metadata field. The endpoint returns no matches until you load ve
 
 These are implemented in `packages/api/src`; confirm them against your deployment:
 
-- **Authentication:** signed JWTs on `/api/secrets*` routes (`middleware/auth.ts`).
+- **Authentication:** signed JWTs (`Authorization: Bearer`) or `sf_` API keys (`X-API-Key`) on
+  `/api/secrets*` routes (`middleware/auth.ts`).
 - **Rate limiting:** tier-based limits using `RATE_LIMIT_KV` (`middleware/rateLimit.ts`).
 - **Audit logging:** create, retrieve, rotate and delete are written to the audit table.
 - **Encryption:** AES-GCM envelope encryption of values before they reach KV.

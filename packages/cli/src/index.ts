@@ -124,11 +124,11 @@ program
       });
 
       const { id, value } = await readProvisionResponse(response);
-      spinner.succeed(`API key created: ${id}`);
 
-      // Update .env.local (git-ignored)
+      // Update .env.local
       const envKey = `${service.toUpperCase()}_API_KEY`;
       await updateEnvFile(envKey, value);
+      spinner.succeed(`API key created: ${id}`);
 
       console.log(chalk.green(`\n✅ ${envKey} added to .env.local`));
     } catch (error) {

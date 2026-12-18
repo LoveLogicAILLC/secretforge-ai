@@ -6,7 +6,7 @@ One server, every editor: VS Code, Cursor, Neovim, Emacs, Helix, Sublime Text.
 
 ## What it does
 
-- **Detects credentials as you type** — 18 provider-specific patterns (AWS, Stripe, OpenAI, Anthropic, GitHub, Google, Slack, SendGrid, Twilio, private keys) plus entropy-gated generic rules.
+- **Detects credentials as you type** — 17 provider-specific patterns (AWS, Stripe, OpenAI, Anthropic, GitHub, Google, Slack, SendGrid, Twilio, private keys) plus entropy-gated generic rules.
 - **Fixes them in one keystroke** — swap the literal for `process.env.*`, provision a managed key, or run an AI compliance check.
 - **Explains the risk on hover** — service, severity, and remediation, with the value masked.
 - **Completes credential env vars** — triggered inside `process.env.`, `os.environ[`, `os.getenv(`, and `ENV[`.
