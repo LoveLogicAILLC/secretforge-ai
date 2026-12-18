@@ -35,7 +35,7 @@ All notable changes to this repository are documented in this file.
 - `.env.local` is the file the provisioned key is written to; the success message now says so.
 - The MCP server's `create_secret` tool reads the new secret's ID from `response.secret.id`; it
   previously reported `undefined`. HTTP failures are now surfaced.
-- The MCP server's `validate_security` tool now validates its input with Zod, builds its request URL
+- The MCP server's `search_documentation` and `validate_security` tools now validate their input with Zod, builds its request URL
   with an encoded path segment and `URLSearchParams` (a crafted secret id or framework could
   previously rewrite the path or add query parameters), and maps the advertised `PCI_DSS` value to
   the API's `PCI-DSS`, which previously always returned HTTP 400.

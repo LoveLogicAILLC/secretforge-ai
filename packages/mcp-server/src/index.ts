@@ -59,6 +59,11 @@ const RotateSecretSchema = z.object({
   secretId: z.string(),
 });
 
+const SearchDocumentationSchema = z.object({
+  service: z.string().min(1).max(100),
+  query: z.string().min(1).max(1000),
+});
+
 const ValidateSecuritySchema = z.object({
   secretId: z.string().min(1),
   framework: z.enum(VALIDATION_FRAMEWORKS),
@@ -205,7 +210,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'search_documentation': {
-        const { service, query } = args as { service: string; query: string };
+        const { service, query } = SearchDocumentationSchema.parse(args);
         const results = await searchDocumentation(service, query);
         return {
           content: [
