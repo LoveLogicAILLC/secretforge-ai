@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
@@ -8,12 +9,26 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+import {
+  SECRET_ID_PATTERN,
+  VALIDATION_FRAMEWORKS,
+  apiBase,
+  buildRotateUrl,
+  buildValidateUrl,
+  type ValidationFramework,
+} from './urls.js';
+
 interface SecretMetadata {
   service: string;
   environment: 'dev' | 'staging' | 'prod';
   scopes: string[];
   created: string;
   lastRotated?: string;
+}
+
+/** Shape of `POST /api/secrets`: the value is returned as an encrypted placeholder. */
+interface CreateSecretResponse {
+  secret: SecretMetadata & { id: string; userId: string };
 }
 
 interface MCPContext {
@@ -49,7 +64,17 @@ const AnalyzeProjectSchema = z.object({
 });
 
 const RotateSecretSchema = z.object({
-  secretId: z.string(),
+  secretId: z.string().regex(SECRET_ID_PATTERN, 'Invalid secret id'),
+});
+
+const SearchDocumentationSchema = z.object({
+  service: z.string().min(1).max(100),
+  query: z.string().min(1).max(1000),
+});
+
+const ValidateSecuritySchema = z.object({
+  secretId: z.string().regex(SECRET_ID_PATTERN, 'Invalid secret id'),
+  framework: z.enum(VALIDATION_FRAMEWORKS),
 });
 
 // List available tools
@@ -137,7 +162,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           },
           framework: {
             type: 'string',
-            enum: ['SOC2', 'GDPR', 'HIPAA', 'PCI_DSS'],
+            enum: [...VALIDATION_FRAMEWORKS],
             description: 'Compliance framework to validate against',
           },
         },
@@ -168,7 +193,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case 'create_secret': {
         const data = CreateSecretSchema.parse(args);
-        const secret = await createSecret(data);
+        const { secret } = await createSecret(data);
         return {
           content: [
             {
@@ -193,7 +218,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'search_documentation': {
-        const { service, query } = args as { service: string; query: string };
+        const { service, query } = SearchDocumentationSchema.parse(args);
         const results = await searchDocumentation(service, query);
         return {
           content: [
@@ -206,7 +231,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'validate_security': {
-        const { secretId, framework } = args as { secretId: string; framework: string };
+        const { secretId, framework } = ValidateSecuritySchema.parse(args);
         const validation = await validateSecurity(secretId, framework);
         return {
           content: [
@@ -354,34 +379,51 @@ async function getGitRemote(projectPath: string): Promise<string | undefined> {
   }
 }
 
-async function createSecret(data: z.infer<typeof CreateSecretSchema>) {
+async function createSecret(
+  data: z.infer<typeof CreateSecretSchema>
+): Promise<CreateSecretResponse> {
   // Integrate with Cloudflare Workers API
-  const response = await fetch('http://localhost:8787/api/secrets', {
+  const response = await fetch(`${apiBase()}/api/secrets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
 
-  return response.json() as Promise<any>;
+  if (!response.ok) {
+    throw new Error(`Secret provisioning request was rejected (HTTP ${response.status})`);
+  }
+
+  return (await response.json()) as CreateSecretResponse;
 }
 
 async function rotateSecret(secretId: string) {
-  await fetch(`http://localhost:8787/api/secrets/${secretId}/rotate`, {
+  // The API parses a JSON body on this route, so an empty object asks for a generated value.
+  const response = await fetch(buildRotateUrl(secretId), {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
   });
+  if (!response.ok) {
+    throw new Error(`Secret rotation request was rejected (HTTP ${response.status})`);
+  }
 }
 
 async function searchDocumentation(service: string, query: string) {
-  const response = await fetch(
-    `http://localhost:8787/api/docs/search?service=${service}&q=${encodeURIComponent(query)}`
-  );
+  const url = new URL(`${apiBase()}/api/docs/search`);
+  url.searchParams.set('service', service);
+  url.searchParams.set('q', query);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Documentation search was rejected (HTTP ${response.status})`);
+  }
   return response.json() as Promise<any>;
 }
 
-async function validateSecurity(secretId: string, framework: string) {
-  const response = await fetch(
-    `http://localhost:8787/api/secrets/${secretId}/validate?framework=${framework}`
-  );
+async function validateSecurity(secretId: string, framework: ValidationFramework) {
+  const response = await fetch(buildValidateUrl(secretId, framework));
+  if (!response.ok) {
+    throw new Error(`Security validation request was rejected (HTTP ${response.status})`);
+  }
   return response.json() as Promise<any>;
 }
 
