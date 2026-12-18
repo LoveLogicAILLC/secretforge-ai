@@ -8,7 +8,13 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { VALIDATION_FRAMEWORKS, buildValidateUrl, type ValidationFramework } from './urls.js';
+import {
+  SECRET_ID_PATTERN,
+  VALIDATION_FRAMEWORKS,
+  buildRotateUrl,
+  buildValidateUrl,
+  type ValidationFramework,
+} from './urls.js';
 
 interface SecretMetadata {
   service: string;
@@ -56,7 +62,7 @@ const AnalyzeProjectSchema = z.object({
 });
 
 const RotateSecretSchema = z.object({
-  secretId: z.string(),
+  secretId: z.string().regex(SECRET_ID_PATTERN, 'Invalid secret id'),
 });
 
 const SearchDocumentationSchema = z.object({
@@ -65,7 +71,7 @@ const SearchDocumentationSchema = z.object({
 });
 
 const ValidateSecuritySchema = z.object({
-  secretId: z.string().min(1),
+  secretId: z.string().regex(SECRET_ID_PATTERN, 'Invalid secret id'),
   framework: z.enum(VALIDATION_FRAMEWORKS),
 });
 
@@ -389,7 +395,7 @@ async function createSecret(
 }
 
 async function rotateSecret(secretId: string) {
-  await fetch(`http://localhost:8787/api/secrets/${encodeURIComponent(secretId)}/rotate`, {
+  await fetch(buildRotateUrl(secretId), {
     method: 'POST',
   });
 }

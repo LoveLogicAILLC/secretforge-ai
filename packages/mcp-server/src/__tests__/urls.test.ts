@@ -1,30 +1,61 @@
 import { describe, expect, it } from 'vitest';
 
-import { VALIDATION_FRAMEWORKS, buildValidateUrl } from '../urls.js';
+import {
+  SECRET_ID_PATTERN,
+  VALIDATION_FRAMEWORKS,
+  buildRotateUrl,
+  buildValidateUrl,
+} from '../urls.js';
+
+const UUID = '3f2b8c1e-9a47-4d65-8e0b-1c2d3e4f5a6b';
+
+describe('secret id pattern', () => {
+  it('accepts the UUIDs the API issues', () => {
+    expect(SECRET_ID_PATTERN.test(UUID)).toBe(true);
+  });
+
+  it.each(['', '.', '..', '../admin', 'a/b', 'a?x=1', 'a#f', 'a b', 'a%2e', 'x'.repeat(129)])(
+    'rejects %j',
+    (id) => {
+      expect(SECRET_ID_PATTERN.test(id)).toBe(false);
+    }
+  );
+});
 
 describe('buildValidateUrl', () => {
   it('builds the validation URL for a plain id', () => {
-    const url = buildValidateUrl('sec_123', 'SOC2');
+    const url = buildValidateUrl(UUID, 'SOC2');
     expect(url.origin).toBe('http://localhost:8787');
-    expect(url.pathname).toBe('/api/secrets/sec_123/validate');
+    expect(url.pathname).toBe(`/api/secrets/${UUID}/validate`);
     expect(url.searchParams.get('framework')).toBe('SOC2');
   });
 
-  it('keeps a hostile id inside a single path segment', () => {
-    const url = buildValidateUrl('../../admin?x=1#frag', 'GDPR');
-    expect(url.origin).toBe('http://localhost:8787');
-    expect(url.pathname).toBe('/api/secrets/..%2F..%2Fadmin%3Fx%3D1%23frag/validate');
-    expect([...url.searchParams.keys()]).toEqual(['framework']);
+  it('refuses ids that could rewrite the path or query', () => {
+    for (const id of ['..', '.', '../../admin?x=1#frag']) {
+      expect(() => buildValidateUrl(id, 'GDPR')).toThrow('Invalid secret id');
+    }
   });
 
   it('maps the advertised PCI_DSS value to the API spelling', () => {
-    expect(buildValidateUrl('sec_1', 'PCI_DSS').searchParams.get('framework')).toBe('PCI-DSS');
+    expect(buildValidateUrl(UUID, 'PCI_DSS').searchParams.get('framework')).toBe('PCI-DSS');
   });
 
   it.each(VALIDATION_FRAMEWORKS.filter((f) => f !== 'PCI_DSS'))(
     'passes %s through',
     (framework) => {
-      expect(buildValidateUrl('sec_1', framework).searchParams.get('framework')).toBe(framework);
+      expect(buildValidateUrl(UUID, framework).searchParams.get('framework')).toBe(framework);
     }
   );
+});
+
+describe('buildRotateUrl', () => {
+  it('builds the rotate URL', () => {
+    const url = buildRotateUrl(UUID);
+    expect(url.origin).toBe('http://localhost:8787');
+    expect(url.pathname).toBe(`/api/secrets/${UUID}/rotate`);
+  });
+
+  it('refuses a dot-segment id that would collapse to /api/rotate', () => {
+    expect(() => buildRotateUrl('..')).toThrow('Invalid secret id');
+  });
 });

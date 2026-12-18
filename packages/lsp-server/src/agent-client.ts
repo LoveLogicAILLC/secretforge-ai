@@ -14,13 +14,16 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 /**
  * Validates the configured endpoint before anything is sent to it.
  *
- * The endpoint arrives through LSP `initializationOptions`, which any editor
- * can set — in VS Code it comes from a setting, and a setting can be supplied
- * by the workspace, i.e. by a cloned repository. Since `validateSecret` posts
- * a detected credential to this host, an unvalidated endpoint turns opening a
- * hostile repository into credential exfiltration.
+ * The endpoint arrives through LSP `initializationOptions`, which the editor
+ * integration controls. `validateSecret` posts a detected credential to this
+ * host, so the integration must never take the endpoint from a workspace, i.e.
+ * from a cloned repository. The VS Code extension enforces that by declaring
+ * `secretforge.apiUrl` and `secretforge.apiKey` with `"scope": "machine"`.
  *
- * Plain HTTP is accepted only for loopback, so `wrangler dev` still works.
+ * This function enforces only the transport: https, or plain http for
+ * loopback so `wrangler dev` still works. It does NOT restrict which https
+ * host is trusted; that is the integration's job. Other editors must likewise
+ * read the endpoint from user-level configuration only.
  */
 export function assertSafeApiUrl(raw: string): string {
   let url: URL;

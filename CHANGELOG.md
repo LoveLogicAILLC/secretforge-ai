@@ -39,6 +39,15 @@ All notable changes to this repository are documented in this file.
   with an encoded path segment and `URLSearchParams` (a crafted secret id or framework could
   previously rewrite the path or add query parameters), and maps the advertised `PCI_DSS` value to
   the API's `PCI-DSS`, which previously always returned HTTP 400.
+  Secret ids are restricted to a plain token alphabet (the API issues UUIDs), so an id of `..` can no
+  longer collapse the request path.
+- The language server's "Replace with process.env.X" and "Provision a managed key" quick fixes replace
+  the whole string literal. They previously replaced only the matched span, which left the quotes
+  around provider keys (producing the string `"process.env.X"`) and deleted the left-hand side of
+  `name = "value"` matches.
+- The VS Code extension registers its three commands even when the language server bundle is missing
+  (they now explain the problem instead of failing with "command not found"), and scans `*.env`
+  files such as `prod.env` that "Scan workspace" already opened.
 - `pnpm deploy` is a pnpm built-in and fails for the API package; the docs now use
   `pnpm run deploy`.
 - `@secretforge/api` compiles again (25 TypeScript errors). Handlers read request bodies through a

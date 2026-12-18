@@ -11,11 +11,27 @@ import {
 
 let client: LanguageClient | undefined;
 
+const MISSING_BUNDLE_MESSAGE =
+  'SecretForge AI: language server bundle not found. Run `pnpm --filter @secretforge/lsp-server build`.';
+
+/** Commands declared in package.json `contributes.commands`. */
+const CONTRIBUTED_COMMANDS = [
+  'secretforge.restartServer',
+  'secretforge.askAI',
+  'secretforge.scanWorkspace',
+];
+
 export async function activate(context: ExtensionContext): Promise<void> {
   const serverModule = resolveServerModule(context);
   if (!serverModule) {
-    window.showErrorMessage(
-      'SecretForge AI: language server bundle not found. Run `pnpm --filter @secretforge/lsp-server build`.'
+    // Still register the contributed commands, so invoking one explains the
+    // problem instead of failing with "command not found".
+    const explain = (): void => {
+      void window.showErrorMessage(MISSING_BUNDLE_MESSAGE);
+    };
+    explain();
+    context.subscriptions.push(
+      ...CONTRIBUTED_COMMANDS.map((command) => commands.registerCommand(command, explain))
     );
     return;
   }
@@ -96,9 +112,11 @@ async function startClient(context: ExtensionContext, serverModule: string): Pro
       { scheme: 'file', language: 'json' },
       { scheme: 'file', pattern: '**/.env' },
       { scheme: 'file', pattern: '**/.env.*' },
+      // scanWorkspace also opens files such as prod.env.
+      { scheme: 'file', pattern: '**/*.env' },
     ],
     synchronize: {
-      fileEvents: workspace.createFileSystemWatcher('**/.env*'),
+      fileEvents: workspace.createFileSystemWatcher('**/{.env*,*.env}'),
     },
     initializationOptions: {
       apiUrl: config.get<string>('apiUrl') || 'https://secretforge-ai.workers.dev',

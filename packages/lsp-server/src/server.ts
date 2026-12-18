@@ -32,6 +32,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 
 import { AgentClient } from './agent-client';
 import { SECRET_PATTERNS, shouldReport, getKnownServices } from './patterns';
+import { secretLiteralRange } from './replacement-range';
 import { DiagnosticData, LSPInitializationOptions } from './types';
 
 const connection = createConnection(ProposedFeatures.all);
@@ -186,6 +187,21 @@ function scanDocument(document: TextDocument): void {
 
 // ------------------------------------------------------------- code actions
 
+function literalRangeFor(uri: string, range: Range): Range {
+  const document = documents.get(uri);
+  if (!document) return range;
+
+  const narrowed = secretLiteralRange(
+    document.getText(),
+    document.offsetAt(range.start),
+    document.offsetAt(range.end)
+  );
+  return {
+    start: document.positionAt(narrowed.start),
+    end: document.positionAt(narrowed.end),
+  };
+}
+
 connection.onCodeAction((params): CodeAction[] => {
   if (!options.enableCodeActions) return [];
 
@@ -199,6 +215,8 @@ connection.onCodeAction((params): CodeAction[] => {
 
     const envVar = envVarNameFor(data.service);
     const uri = params.textDocument.uri;
+    // Replace the whole string literal, not just the matched span (see replacement-range.ts).
+    const editRange = literalRangeFor(uri, diagnostic.range);
 
     actions.push({
       title: `Replace with process.env.${envVar}`,
@@ -207,7 +225,7 @@ connection.onCodeAction((params): CodeAction[] => {
       isPreferred: true,
       edit: {
         changes: {
-          [uri]: [TextEdit.replace(diagnostic.range, `process.env.${envVar}`)],
+          [uri]: [TextEdit.replace(editRange, `process.env.${envVar}`)],
         },
       },
     });
@@ -220,7 +238,7 @@ connection.onCodeAction((params): CodeAction[] => {
         'Provision secret',
         'secretforge.provision',
         uri,
-        diagnostic.range,
+        editRange,
         data.service
       ),
     });

@@ -62,7 +62,18 @@ interface PublishDiagnosticsNotification extends RpcMessage {
 interface CodeAction {
   title: string;
   isPreferred?: boolean;
-  edit?: { changes: Record<string, Array<{ newText: string }>> };
+  edit?: {
+    changes: Record<
+      string,
+      Array<{
+        newText: string;
+        range: {
+          start: { line: number; character: number };
+          end: { line: number; character: number };
+        };
+      }>
+    >;
+  };
 }
 
 interface CodeActionResponse extends RpcMessage {
@@ -266,6 +277,33 @@ describe('SecretForge language server', () => {
 
     const preferred = response.result.find((a) => a.isPreferred);
     expect(preferred?.edit?.changes[fixtureUri][0].newText).toBe('process.env.AWS_API_KEY');
+  });
+
+  it('applies the env-var fix to the whole string literal, quotes included', async () => {
+    const awsDiagnostic = diagnostics.find((d) => d.data.service === 'aws')!;
+
+    lsp.send({
+      id: 20,
+      method: 'textDocument/codeAction',
+      params: {
+        textDocument: { uri: fixtureUri },
+        range: awsDiagnostic.range,
+        context: { diagnostics: [awsDiagnostic] },
+      },
+    });
+
+    const response = await lsp.waitFor<CodeActionResponse>((m) => m.id === 20);
+    const edit = response.result.find((a) => a.isPreferred)!.edit!.changes[fixtureUri][0];
+
+    // Apply the LSP TextEdit to the source line it targets.
+    const line = FIXTURE.text.split('\n')[edit.range.start.line];
+    const fixed =
+      line.slice(0, edit.range.start.character) +
+      edit.newText +
+      line.slice(edit.range.end.character);
+
+    expect(edit.range.start.line).toBe(edit.range.end.line);
+    expect(fixed).toBe('const awsKey = process.env.AWS_API_KEY;');
   });
 
   it('explains the finding on hover', async () => {

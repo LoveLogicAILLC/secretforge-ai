@@ -24,7 +24,7 @@ const authRouter = new Hono<{ Bindings: AuthEnv }>();
  * POST /auth/signup
  */
 authRouter.post('/signup', validateRequest(createUserSchema), async (c) => {
-  const { email, password } = getValidated(c, loginSchema);
+  const { email, password } = getValidated(c, createUserSchema);
   // Every account starts on the free tier. Paid tiers are only ever granted by
   // the Stripe webhook after a successful checkout; accepting `tier` from the
   // request body let anyone self-assign `enterprise`.
@@ -87,7 +87,7 @@ authRouter.post('/signup', validateRequest(createUserSchema), async (c) => {
  * POST /auth/login
  */
 authRouter.post('/login', validateRequest(loginSchema), async (c) => {
-  const { email, password } = getValidated(c, createUserSchema);
+  const { email, password } = getValidated(c, loginSchema);
 
   // Find user
   const user = await c.env.DATABASE.prepare(
