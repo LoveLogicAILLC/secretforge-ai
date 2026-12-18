@@ -8,6 +8,8 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+import { VALIDATION_FRAMEWORKS, buildValidateUrl, type ValidationFramework } from './urls.js';
+
 interface SecretMetadata {
   service: string;
   environment: 'dev' | 'staging' | 'prod';
@@ -55,6 +57,11 @@ const AnalyzeProjectSchema = z.object({
 
 const RotateSecretSchema = z.object({
   secretId: z.string(),
+});
+
+const ValidateSecuritySchema = z.object({
+  secretId: z.string().min(1),
+  framework: z.enum(VALIDATION_FRAMEWORKS),
 });
 
 // List available tools
@@ -211,7 +218,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'validate_security': {
-        const { secretId, framework } = args as { secretId: string; framework: string };
+        const { secretId, framework } = ValidateSecuritySchema.parse(args);
         const validation = await validateSecurity(secretId, framework);
         return {
           content: [
@@ -390,10 +397,8 @@ async function searchDocumentation(service: string, query: string) {
   return response.json() as Promise<any>;
 }
 
-async function validateSecurity(secretId: string, framework: string) {
-  const response = await fetch(
-    `http://localhost:8787/api/secrets/${secretId}/validate?framework=${framework}`
-  );
+async function validateSecurity(secretId: string, framework: ValidationFramework) {
+  const response = await fetch(buildValidateUrl(secretId, framework));
   return response.json() as Promise<any>;
 }
 
