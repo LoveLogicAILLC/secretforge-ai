@@ -45,4 +45,21 @@ describe('SECRET_PATTERNS', () => {
     )!;
     expect(shouldReport(generic, placeholder)).toBe(false);
   });
+
+  it('catches secret_key style names as well as bare secret', () => {
+    const generic = SECRET_PATTERNS.find((p) => p.type === 'Generic Secret')!;
+    const value = ['k9Zq', 'W3xT', 'p7Lm', 'R2vB', 'n8Yc', 'D4sH'].join('');
+    for (const name of ['secret', 'SECRET_KEY', 'client_secret', 'secretKey']) {
+      const match = new RegExp(generic.regex.source, generic.regex.flags).exec(
+        `${name} = "${value}"`
+      );
+      expect(match?.[1], name).toBe(value);
+    }
+  });
+
+  it('matches the header of an encrypted private key', () => {
+    const header = ['-----BEGIN ENCRYPTED', ' PRIVATE KEY-----'].join('');
+    const pem = SECRET_PATTERNS.find((p) => p.type === 'Private Key')!;
+    expect(new RegExp(pem.regex.source, pem.regex.flags).test(header)).toBe(true);
+  });
 });

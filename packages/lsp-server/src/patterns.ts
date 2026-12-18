@@ -158,7 +158,7 @@ export const SECRET_PATTERNS: SecretPattern[] = [
 
   // ---- Private keys ----
   {
-    regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY(?: BLOCK)?-----/g,
+    regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g,
     type: 'Private Key',
     service: 'unknown',
     severity: DiagnosticSeverity.Error,
@@ -177,7 +177,8 @@ export const SECRET_PATTERNS: SecretPattern[] = [
     remediation: 'Read it from the environment instead of committing the literal.',
   },
   {
-    regex: /["']?(?:client[_-]?)?secret["']?\s*[:=]\s*["']([A-Za-z0-9_\-.]{20,})["']/gi,
+    regex:
+      /["']?(?:client[_-]?)?secret(?:[_-]?key)?["']?\s*[:=]\s*["']([A-Za-z0-9_\-.]{20,})["']/gi,
     type: 'Generic Secret',
     service: 'unknown',
     severity: DiagnosticSeverity.Warning,

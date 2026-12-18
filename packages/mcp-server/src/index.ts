@@ -12,6 +12,7 @@ import { z } from 'zod';
 import {
   SECRET_ID_PATTERN,
   VALIDATION_FRAMEWORKS,
+  apiBase,
   buildRotateUrl,
   buildValidateUrl,
   type ValidationFramework,
@@ -382,7 +383,7 @@ async function createSecret(
   data: z.infer<typeof CreateSecretSchema>
 ): Promise<CreateSecretResponse> {
   // Integrate with Cloudflare Workers API
-  const response = await fetch('http://localhost:8787/api/secrets', {
+  const response = await fetch(`${apiBase()}/api/secrets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -396,21 +397,33 @@ async function createSecret(
 }
 
 async function rotateSecret(secretId: string) {
-  await fetch(buildRotateUrl(secretId), {
+  // The API parses a JSON body on this route, so an empty object asks for a generated value.
+  const response = await fetch(buildRotateUrl(secretId), {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
   });
+  if (!response.ok) {
+    throw new Error(`Secret rotation request was rejected (HTTP ${response.status})`);
+  }
 }
 
 async function searchDocumentation(service: string, query: string) {
-  const url = new URL('http://localhost:8787/api/docs/search');
+  const url = new URL(`${apiBase()}/api/docs/search`);
   url.searchParams.set('service', service);
   url.searchParams.set('q', query);
   const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Documentation search was rejected (HTTP ${response.status})`);
+  }
   return response.json() as Promise<any>;
 }
 
 async function validateSecurity(secretId: string, framework: ValidationFramework) {
   const response = await fetch(buildValidateUrl(secretId, framework));
+  if (!response.ok) {
+    throw new Error(`Security validation request was rejected (HTTP ${response.status})`);
+  }
   return response.json() as Promise<any>;
 }
 

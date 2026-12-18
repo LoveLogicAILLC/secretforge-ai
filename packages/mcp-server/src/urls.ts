@@ -1,4 +1,9 @@
-const API_BASE = 'http://localhost:8787';
+const DEFAULT_API_BASE = 'http://localhost:8787';
+
+/** API endpoint: `SECRETFORGE_API` when set (as the README documents), else localhost. */
+export function apiBase(): string {
+  return (process.env.SECRETFORGE_API || DEFAULT_API_BASE).replace(/\/+$/, '');
+}
 
 /** Frameworks the `validate_security` tool advertises. */
 export const VALIDATION_FRAMEWORKS = ['SOC2', 'GDPR', 'HIPAA', 'PCI_DSS'] as const;
@@ -16,7 +21,7 @@ function secretUrl(secretId: string, action: string): URL {
   if (!SECRET_ID_PATTERN.test(secretId)) {
     throw new Error('Invalid secret id');
   }
-  return new URL(`${API_BASE}/api/secrets/${encodeURIComponent(secretId)}/${action}`);
+  return new URL(`${apiBase()}/api/secrets/${encodeURIComponent(secretId)}/${action}`);
 }
 
 /** URL of the rotate endpoint for a secret. */

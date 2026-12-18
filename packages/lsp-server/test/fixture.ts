@@ -12,6 +12,8 @@
  * failures stay reproducible.
  */
 
+import { isPlaceholder } from '../src/patterns';
+
 /** Deterministic PRNG (mulberry32) — no credential should depend on Math.random. */
 function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
@@ -27,44 +29,6 @@ function seededRandom(seed: number): () => number {
 const UPPER_NUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const ALPHA_NUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const LOWER_NUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
-
-/**
- * Markers the server's placeholder filter rejects. Generated values must avoid
- * them, otherwise the fixture would be silently filtered out and the tests
- * would assert nothing.
- */
-const PLACEHOLDER_MARKERS = [
-  'your-key',
-  'your_key',
-  'yourkey',
-  'your-api',
-  'your_api',
-  'placeholder',
-  'example',
-  'changeme',
-  'change-me',
-  'replace-me',
-  'replace_me',
-  'insert-key',
-  'dummy',
-  'sample',
-  'todo',
-  'fixme',
-  'xxxxx',
-  'aaaaa',
-  '12345',
-  'abcdef',
-  '<your',
-  'test-key',
-  'fake',
-  'notreal',
-  'redacted',
-];
-
-function isFiltered(value: string): boolean {
-  const lower = value.toLowerCase();
-  return PLACEHOLDER_MARKERS.some((marker) => lower.includes(marker));
-}
 
 export interface Fixture {
   /** Full document text to hand to textDocument/didOpen. */
@@ -97,7 +61,7 @@ function createGenerators(random: () => number): ValueGenerators {
   const make = (prefix: string, charset: string, length: number): string => {
     for (let attempt = 0; attempt < 100; attempt++) {
       const candidate = prefix + draw(charset, length);
-      if (!isFiltered(candidate)) return candidate;
+      if (!isPlaceholder(candidate)) return candidate;
     }
     throw new Error(`Could not generate a clean value for prefix "${prefix}"`);
   };

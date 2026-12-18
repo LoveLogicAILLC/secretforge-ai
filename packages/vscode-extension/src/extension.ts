@@ -11,8 +11,22 @@ import {
 
 let client: LanguageClient | undefined;
 
+const SCAN_FILE_LIMIT = 200;
+
+/** Serializes stop/start so overlapping restarts cannot leave two servers running. */
+let lifecycle: Promise<void> = Promise.resolve();
+
+function restart(context: ExtensionContext, serverModule: string): Promise<void> {
+  const run = async (): Promise<void> => {
+    await stopClient();
+    await startClient(context, serverModule);
+  };
+  lifecycle = lifecycle.then(run, run);
+  return lifecycle;
+}
+
 const MISSING_BUNDLE_MESSAGE =
-  'SecretForge AI: language server bundle not found. Run `pnpm --filter @secretforge/lsp-server build`.';
+  'SecretForge AI: language server bundle not found. Run `pnpm --filter @secretforge/lsp-server build`, then reload the window.';
 
 /** Commands declared in package.json `contributes.commands`. */
 const CONTRIBUTED_COMMANDS = [
@@ -36,12 +50,11 @@ export async function activate(context: ExtensionContext): Promise<void> {
     return;
   }
 
-  await startClient(context, serverModule);
-
+  // Commands are registered before the server starts, so a failed start leaves
+  // them available (restart can recover) instead of "command not found".
   context.subscriptions.push(
     commands.registerCommand('secretforge.restartServer', async () => {
-      await stopClient();
-      await startClient(context, serverModule);
+      await restart(context, serverModule);
       window.showInformationMessage('SecretForge AI: language server restarted.');
     }),
 
@@ -63,11 +76,14 @@ export async function activate(context: ExtensionContext): Promise<void> {
       const files = await workspace.findFiles(
         '**/*.{js,jsx,ts,tsx,py,java,go,rb,php,env}',
         '**/node_modules/**',
-        200
+        SCAN_FILE_LIMIT
       );
       await Promise.all(files.map((file) => workspace.openTextDocument(file)));
+      const capped = files.length >= SCAN_FILE_LIMIT;
       window.showInformationMessage(
-        `SecretForge AI: scanned ${files.length} file(s). See the Problems panel.`
+        capped
+          ? `SecretForge AI: scanned the first ${files.length} files (the limit); more may exist. See the Problems panel.`
+          : `SecretForge AI: scanned ${files.length} file(s). See the Problems panel.`
       );
     }),
 
@@ -75,10 +91,11 @@ export async function activate(context: ExtensionContext): Promise<void> {
     // by restarting it.
     workspace.onDidChangeConfiguration(async (event) => {
       if (!event.affectsConfiguration('secretforge')) return;
-      await stopClient();
-      await startClient(context, serverModule);
+      await restart(context, serverModule);
     })
   );
+
+  await restart(context, serverModule);
 }
 
 export function deactivate(): Thenable<void> | undefined {
@@ -135,8 +152,14 @@ async function startClient(context: ExtensionContext, serverModule: string): Pro
     clientOptions
   );
 
-  await client.start();
-  context.subscriptions.push(client);
+  try {
+    await client.start();
+  } catch (error) {
+    client = undefined;
+    void window.showErrorMessage(
+      `SecretForge AI: the language server failed to start (${error instanceof Error ? error.message : String(error)}).`
+    );
+  }
 }
 
 async function stopClient(): Promise<void> {

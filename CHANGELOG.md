@@ -35,8 +35,8 @@ All notable changes to this repository are documented in this file.
 - `.env.local` is the file the provisioned key is written to; the success message now says so.
 - The MCP server's `create_secret` tool reads the new secret's ID from `response.secret.id`; it
   previously reported `undefined`. HTTP failures are now surfaced.
-- The MCP server's `search_documentation` and `validate_security` tools now validate their input with Zod, builds its request URL
-  with an encoded path segment and `URLSearchParams` (a crafted secret id or framework could
+- The MCP server's `search_documentation` and `validate_security` tools now validate their input
+  with Zod. `validate_security` builds its request URL with an encoded path segment and `URLSearchParams` (a crafted secret id or framework could
   previously rewrite the path or add query parameters), and maps the advertised `PCI_DSS` value to
   the API's `PCI-DSS`, which previously always returned HTTP 400.
   Secret ids are restricted to a plain token alphabet (the API issues UUIDs), so an id of `..` can no
@@ -70,6 +70,20 @@ All notable changes to this repository are documented in this file.
   `repository` entry.
 - `@secretforge/mcp-server`: the `secretforge-mcp` binary has a `#!/usr/bin/env node` shebang so a
   global install runs, and the `validate_security` framework list is defined once.
+- `@secretforge/mcp-server`: `rotate_secret` sends the JSON body the API requires and reports a
+  rejected request instead of "rotated successfully"; `validate_security` and `search_documentation`
+  throw on HTTP errors; the `SECRETFORGE_API` endpoint override the README documents now works.
+- `@secretforge/lsp-server`: no "Replace with process.env" action is offered for a private key (its
+  diagnostic covers only the BEGIN line), "Provision" is only offered when the service is known,
+  `ENCRYPTED PRIVATE KEY` headers and `secret_key` style names are detected, a provisioning edit the
+  editor did not apply is reported as a failure, and the rotate command no longer claims a rotation
+  it did not perform. The package no longer exposes a `main` entry that would start the stdio
+  server on import.
+- `@secretforge/vscode-extension`: restarts are serialized so two servers cannot run at once, a
+  failed start no longer prevents the commands from registering, and "Scan workspace" says when it
+  stopped at its 200-file limit.
+- Docs: the root README deploys with `pnpm --filter @secretforge/api run deploy`, and
+  `CLOUDFLARE_SETUP.md` says which wrangler file is read and that `ANTHROPIC_API_KEY` is unused.
 - `secretforge request` reports a non-JSON provisioning response as an invalid response and only
   reports success once `.env.local` has been written.
 
@@ -82,8 +96,8 @@ All notable changes to this repository are documented in this file.
 
 - `@secretforge/lsp-server`'s `validateSecret` and `askAgent` call `/api/verification/validate-secret`
   and `/api/agent/<name>`, which the API does not implement (it has `GET /api/secrets/:id/validate`
-  and the SSE `POST /api/agent/chat`). Both fall back to local advice, so the editor keeps working;
-  the backend contract still needs to be agreed. The VS Code extension build does not yet bundle the
+  and the SSE `POST /api/agent/chat`). `validateSecret` falls back to local advice; `askAgent` reports
+  the failure to the user. The backend contract still needs to be agreed. The VS Code extension build does not yet bundle the
   language server into `server/`, so it runs from a monorepo checkout only.
 - The legacy `secretforge` binary (`packages/cli/src/index.ts`: `chat`, `request`, `rotate`,
   `list`) does not send credentials, so against the authenticated API its provisioning commands

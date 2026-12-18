@@ -5,14 +5,14 @@ the repository root.
 
 ## What gets published
 
-| Package                    | Published | Notes                                                        |
-| -------------------------- | --------- | ------------------------------------------------------------ |
-| `@secretforge/shared`      | Yes       | Runtime dependency of the CLI, so it **must go out first**   |
-| `@secretforge/cli`         | Yes       | Requires Node.js `>=22.12.0`                                 |
-| `@secretforge/mcp-server`  | Yes       | Requires Node.js `>=18`                                      |
-| `@secretforge/api`         | No        | `"private": true`; a Cloudflare Worker, see below            |
-| `@secretforge/lsp-server`  | No        | Not part of the current release set                          |
-| `secretforge-ai` (VS Code) | No        | `"private": true`; packaged as a `.vsix`, not an npm package |
+| Package                    | Published | Notes                                                                         |
+| -------------------------- | --------- | ----------------------------------------------------------------------------- |
+| `@secretforge/shared`      | Yes       | Runtime dependency of the CLI, so it **must go out first**                    |
+| `@secretforge/cli`         | Yes       | Requires Node.js `>=22.12.0`                                                  |
+| `@secretforge/mcp-server`  | Yes       | Requires Node.js `>=18`                                                       |
+| `@secretforge/api`         | No        | `"private": true`; a Cloudflare Worker, see below                             |
+| `@secretforge/lsp-server`  | No        | Not in the release set; not marked `private`, so never publish it by accident |
+| `secretforge-ai` (VS Code) | No        | `"private": true`; packaged as a `.vsix`, not an npm package                  |
 
 The API is deployed with `wrangler`, not npm. See [`CLOUDFLARE_SETUP.md`](CLOUDFLARE_SETUP.md).
 

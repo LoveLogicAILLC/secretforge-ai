@@ -247,7 +247,7 @@ pnpm wrangler kv:namespace create SECRETS_VAULT
 pnpm wrangler vectorize create api-docs-index --dimensions=1536 --metric=cosine
 
 # Deploy
-pnpm --filter @secretforge/api deploy
+pnpm --filter @secretforge/api run deploy
 ```
 
 ### Environment Variables

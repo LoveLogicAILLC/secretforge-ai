@@ -218,30 +218,37 @@ connection.onCodeAction((params): CodeAction[] => {
     // Replace the whole string literal, not just the matched span (see replacement-range.ts).
     const editRange = literalRangeFor(uri, diagnostic.range);
 
-    actions.push({
-      title: `Replace with process.env.${envVar}`,
-      kind: CodeActionKind.QuickFix,
-      diagnostics: [diagnostic],
-      isPreferred: true,
-      edit: {
-        changes: {
-          [uri]: [TextEdit.replace(editRange, `process.env.${envVar}`)],
+    // A private key diagnostic covers only the BEGIN marker, so replacing it would
+    // leave the key body in the file; there is no safe one-line edit for it.
+    if (data.pattern !== 'Private Key') {
+      actions.push({
+        title: `Replace with process.env.${envVar}`,
+        kind: CodeActionKind.QuickFix,
+        diagnostics: [diagnostic],
+        isPreferred: true,
+        edit: {
+          changes: {
+            [uri]: [TextEdit.replace(editRange, `process.env.${envVar}`)],
+          },
         },
-      },
-    });
+      });
+    }
 
-    actions.push({
-      title: `Provision a managed ${data.service} key with SecretForge`,
-      kind: CodeActionKind.QuickFix,
-      diagnostics: [diagnostic],
-      command: Command.create(
-        'Provision secret',
-        'secretforge.provision',
-        uri,
-        editRange,
-        data.service
-      ),
-    });
+    // Generic matches have no known service to provision a key for.
+    if (data.service !== 'unknown') {
+      actions.push({
+        title: `Provision a managed ${data.service} key with SecretForge`,
+        kind: CodeActionKind.QuickFix,
+        diagnostics: [diagnostic],
+        command: Command.create(
+          'Provision secret',
+          'secretforge.provision',
+          uri,
+          editRange,
+          data.service
+        ),
+      });
+    }
 
     actions.push({
       title: 'Check this credential against SecretForge AI',
@@ -359,7 +366,14 @@ async function provisionSecret(uri: string, range: Range, service: string) {
     const edit: WorkspaceEdit = {
       changes: { [uri]: [TextEdit.replace(range, `process.env.${envVar}`)] },
     };
-    await connection.workspace.applyEdit(edit);
+    const result = await connection.workspace.applyEdit(edit);
+    if (!result.applied) {
+      // The key now exists on the server but the file is unchanged; say so
+      // rather than reporting success.
+      throw new Error(
+        `The editor did not apply the edit, so the literal is still in the file (secret ${secret.id} was created)`
+      );
+    }
 
     connection.window.showInformationMessage(
       `Provisioned ${service} secret ${secret.id}. Set ${envVar} in your environment.`
@@ -383,10 +397,11 @@ async function validateSecret(secret: string) {
 }
 
 function rotateSecret(service: string) {
-  connection.window.showInformationMessage(
-    `Rotation requested for ${service}. Confirm it in your SecretForge dashboard.`
+  // Rotation needs a stored secret id, which the editor does not have yet.
+  connection.window.showWarningMessage(
+    `Rotating ${service} keys from the editor is not available yet. Rotate it in your SecretForge dashboard.`
   );
-  return { success: true, service };
+  return { success: false, service, reason: 'not-implemented' };
 }
 
 async function askAI(question: string): Promise<string> {

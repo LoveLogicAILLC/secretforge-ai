@@ -5,6 +5,10 @@ from the repository root. The Worker's configuration is [`packages/api/wrangler.
 
 > The resource IDs committed in `wrangler.jsonc` belong to the maintainers' account. Create your own
 > resources below and replace the IDs before deploying to a different account.
+>
+> `packages/api/wrangler.toml` is an older duplicate. Wrangler reads `wrangler.jsonc` when both exist
+> (confirmed with `wrangler deploy --dry-run`, which binds `SECRET_AGENT` as a Durable Object), so edit
+> the `.jsonc` file and ignore the `.toml` one.
 
 ## Prerequisites
 
@@ -74,7 +78,7 @@ Secrets are set with `wrangler secret put` and never committed. Use your own gen
 | `JWT_SECRET`                              | `openssl rand -base64 32`   | Signs session JWTs.                                                               |
 | `API_KEY_SALT`                            | `openssl rand -base64 32`   | Optional. Declared in the Worker's `Env` type but not read by current code paths. |
 | `OPENAI_API_KEY`                          | From your OpenAI account    | Query embeddings and AI features.                                                 |
-| `ANTHROPIC_API_KEY`                       | From your Anthropic account | AI agent.                                                                         |
+| `ANTHROPIC_API_KEY`                       | From your Anthropic account | Optional. Declared in the Worker's `Env` type but not read by current code paths. |
 | `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | From Stripe                 | Only if you enable billing.                                                       |
 
 `ENCRYPTION_KEY` is validated whenever a secret is encrypted or decrypted: a value that is not
@@ -86,7 +90,6 @@ cd packages/api
 openssl rand -base64 32 | pnpm exec wrangler secret put ENCRYPTION_KEY
 openssl rand -base64 32 | pnpm exec wrangler secret put JWT_SECRET
 pnpm exec wrangler secret put OPENAI_API_KEY
-pnpm exec wrangler secret put ANTHROPIC_API_KEY
 ```
 
 **Back up `ENCRYPTION_KEY` in a password manager.** Losing it makes every stored secret

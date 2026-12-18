@@ -253,6 +253,8 @@ describe('SecretForge language server', () => {
     for (const diagnostic of diagnostics) {
       expect(diagnostic.data.masked).not.toBe(diagnostic.data.fullMatch);
       expect(diagnostic.data.masked).toContain('*');
+      // At most the first six characters may remain visible.
+      expect(diagnostic.data.masked.replace(/\*+/g, '').length).toBeLessThanOrEqual(6);
     }
   });
 

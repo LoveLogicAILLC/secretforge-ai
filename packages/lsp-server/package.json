@@ -2,8 +2,6 @@
   "name": "@secretforge/lsp-server",
   "version": "1.0.0",
   "description": "SecretForge AI Language Server Protocol implementation for universal IDE support",
-  "main": "dist/server.js",
-  "types": "dist/server.d.ts",
   "bin": {
     "secretforge-lsp": "dist/server.js"
   },

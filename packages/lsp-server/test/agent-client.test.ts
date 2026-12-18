@@ -60,7 +60,10 @@ describe('AgentClient with a rejected endpoint', () => {
   });
 
   it('never posts a credential to a rejected endpoint', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    // Stubbed so that a regression cannot send the credential anywhere.
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{}', { status: 200 }));
     const client = new AgentClient(hostile);
 
     // validateSecret swallows failures by design and returns local advice, so
@@ -74,7 +77,9 @@ describe('AgentClient with a rejected endpoint', () => {
   });
 
   it('reports unhealthy rather than reaching out', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{}', { status: 200 }));
     const client = new AgentClient(hostile);
     expect(await client.isHealthy()).toBe(false);
     expect(fetchSpy).not.toHaveBeenCalled();

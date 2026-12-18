@@ -27,6 +27,7 @@ describe('secretLiteralRange', () => {
 
   it('does not eat mismatched or one-sided quotes', () => {
     expect(replaceSecret(`say("${token}')`, token, env)).toBe(`say("${env}')`);
+    expect(replaceSecret(`say("${token};`, token, env)).toBe(`say("${env};`);
   });
 
   it('keeps the left-hand side of an assignment match', () => {

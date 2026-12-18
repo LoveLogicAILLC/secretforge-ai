@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   SECRET_ID_PATTERN,
   VALIDATION_FRAMEWORKS,
+  apiBase,
   buildRotateUrl,
   buildValidateUrl,
 } from '../urls.js';
@@ -57,5 +58,24 @@ describe('buildRotateUrl', () => {
 
   it('refuses a dot-segment id that would collapse to /api/rotate', () => {
     expect(() => buildRotateUrl('..')).toThrow('Invalid secret id');
+  });
+});
+
+describe('API base', () => {
+  const original = process.env.SECRETFORGE_API;
+  afterEach(() => {
+    if (original === undefined) delete process.env.SECRETFORGE_API;
+    else process.env.SECRETFORGE_API = original;
+  });
+
+  it('defaults to localhost', () => {
+    delete process.env.SECRETFORGE_API;
+    expect(apiBase()).toBe('http://localhost:8787');
+  });
+
+  it('honors SECRETFORGE_API, as the README documents, and drops trailing slashes', () => {
+    process.env.SECRETFORGE_API = 'https://api.example.com//';
+    expect(apiBase()).toBe('https://api.example.com');
+    expect(buildRotateUrl(UUID).origin).toBe('https://api.example.com');
   });
 });
