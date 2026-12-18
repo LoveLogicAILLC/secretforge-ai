@@ -76,7 +76,13 @@ export class AgentClient {
       'Content-Type': 'application/json',
     };
     if (this.apiKey) {
-      headers['Authorization'] = `Bearer ${this.apiKey}`;
+      // The API accepts a JWT as `Authorization: Bearer` and a `sf_` API key
+      // only as `X-API-Key` (middleware/auth.ts), so route by credential kind.
+      if (this.apiKey.startsWith('sf_')) {
+        headers['X-API-Key'] = this.apiKey;
+      } else {
+        headers['Authorization'] = `Bearer ${this.apiKey}`;
+      }
     }
     return headers;
   }

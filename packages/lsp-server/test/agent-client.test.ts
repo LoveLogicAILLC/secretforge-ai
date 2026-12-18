@@ -82,3 +82,34 @@ describe('AgentClient with a rejected endpoint', () => {
     expect(client.unavailableReason).toBeUndefined();
   });
 });
+
+describe('AgentClient credentials', () => {
+  async function headersSentWith(apiKey: string): Promise<Record<string, string>> {
+    const calls: Array<Record<string, string>> = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (_url: unknown, init?: RequestInit) => {
+      calls.push((init?.headers ?? {}) as Record<string, string>);
+      return Promise.resolve(new Response(JSON.stringify({ status: 'healthy' }), { status: 200 }));
+    };
+    try {
+      await new AgentClient('https://api.example.com', apiKey).isHealthy();
+    } finally {
+      globalThis.fetch = original;
+    }
+    return calls[0];
+  }
+
+  it('sends an sf_ API key as X-API-Key, which is the only header the API accepts it in', async () => {
+    const key = ['sf', 'test', 'a'.repeat(24)].join('_');
+    const headers = await headersSentWith(key);
+    expect(headers['X-API-Key']).toBe(key);
+    expect(headers['Authorization']).toBeUndefined();
+  });
+
+  it('sends any other credential as a Bearer token', async () => {
+    const jwt = ['header', 'payload', 'signature'].join('.');
+    const headers = await headersSentWith(jwt);
+    expect(headers['Authorization']).toBe(`Bearer ${jwt}`);
+    expect(headers['X-API-Key']).toBeUndefined();
+  });
+});

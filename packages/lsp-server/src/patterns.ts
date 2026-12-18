@@ -169,7 +169,7 @@ export const SECRET_PATTERNS: SecretPattern[] = [
   // ---- Generic (entropy-gated to limit false positives) ----
   {
     regex:
-      /["']?[A-Za-z0-9_-]*(?:api[_-]?key|apikey|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["']([A-Za-z0-9_\-.]{20,})["']/gi,
+      /["']?[A-Za-z0-9_-]{0,64}(?:api[_-]?key|apikey|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["']([A-Za-z0-9_\-.]{20,})["']/gi,
     type: 'Generic API Key',
     service: 'unknown',
     severity: DiagnosticSeverity.Warning,

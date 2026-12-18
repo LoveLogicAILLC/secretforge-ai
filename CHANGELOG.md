@@ -59,6 +59,10 @@ All notable changes to this repository are documented in this file.
   Tailwind config already required, and small dependency-free `Badge`, `Button`, `Card` and `Input`
   components. The `Github` brand icon (removed in `lucide-react` 1.x) was replaced by `GitBranch`.
 - `@secretforge/shield-action`'s test script no longer fails when there are no test files.
+- `@secretforge/lsp-server`: the Generic API Key pattern no longer backtracks quadratically on long
+  alphanumeric runs (a single 40k-character line stalled the server for about 2 seconds); a test
+  generates such inputs at runtime and fails on the old pattern. The client now sends `sf_` API keys
+  as `X-API-Key`, the only header the API accepts them in, and other credentials as a Bearer token.
 
 ### Security
 
@@ -67,6 +71,11 @@ All notable changes to this repository are documented in this file.
 
 ### Known limitations
 
+- `@secretforge/lsp-server`'s `validateSecret` and `askAgent` call `/api/verification/validate-secret`
+  and `/api/agent/<name>`, which the API does not implement (it has `GET /api/secrets/:id/validate`
+  and the SSE `POST /api/agent/chat`). Both fall back to local advice, so the editor keeps working;
+  the backend contract still needs to be agreed. The VS Code extension build does not yet bundle the
+  language server into `server/`, so it runs from a monorepo checkout only.
 - The legacy `secretforge` binary (`packages/cli/src/index.ts`: `chat`, `request`, `rotate`,
   `list`) does not send credentials, so against the authenticated API its provisioning commands
   fail with an HTTP 401 until CLI authentication is added. The `sf` binary (`init`, `add`, `list`,
