@@ -269,7 +269,13 @@ app.post(
       return c.json({ error: 'Secret not found' }, 404);
     }
 
-    const secret = JSON.parse(secretData);
+    const secret = JSON.parse(secretData) as {
+      userId: string;
+      service: string;
+      origin?: string;
+      value: string;
+      lastRotated?: string;
+    };
 
     // Verify ownership
     if (secret.userId !== user.userId) {
@@ -296,14 +302,20 @@ app.post(
 
     secret.value = encryptedValue;
     secret.lastRotated = new Date().toISOString();
+    // A caller-supplied value is a provider-issued credential. Mark the secret
+    // imported so a later rotation without a value cannot overwrite it with a
+    // random one.
+    if (suppliedValue) {
+      secret.origin = 'imported';
+    }
 
     await c.env.SECRETS_VAULT.put(`secret:${secretId}`, JSON.stringify(secret));
 
     // Update D1
     await c.env.DATABASE.prepare(
-      'UPDATE api_secrets SET last_rotated_at = ? WHERE id = ? AND user_id = ?'
+      'UPDATE api_secrets SET last_rotated_at = ?, origin = COALESCE(?, origin) WHERE id = ? AND user_id = ?'
     )
-      .bind(secret.lastRotated, secretId, user.userId)
+      .bind(secret.lastRotated, suppliedValue ? 'imported' : null, secretId, user.userId)
       .run();
 
     // Audit log

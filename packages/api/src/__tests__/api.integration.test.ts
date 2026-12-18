@@ -223,6 +223,27 @@ describe('Secret Management', () => {
     expect(data.message).toContain('rotated');
   });
 
+  it('treats a secret as imported once a value was supplied on rotation', async () => {
+    const rotate = (body: object) =>
+      app.fetch(
+        new Request(`http://localhost/api/secrets/${testSecretId}/rotate`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        }),
+        TEST_ENV
+      );
+
+    const supplied = await rotate({ value: ['sk', 'live', 'a1B2c3D4e5F6g7H8i9J0'].join('_') });
+    expect(supplied.status).toBe(200);
+
+    // The stored value is now a real credential, so SecretForge must not mint a replacement.
+    const generated = await rotate({});
+    expect(generated.status).toBe(409);
+  });
 });
 
 describe('Project Analysis', () => {
@@ -480,10 +501,11 @@ function createMockD1Database(): D1Database {
               }
               if (query.includes('UPDATE api_secrets SET last_rotated_at = ?')) {
                 const secret = apiSecrets.find(
-                  (s) => s.id === values[1] && s.user_id === values[2]
+                  (s) => s.id === values[2] && s.user_id === values[3]
                 );
                 if (secret) {
                   secret.last_rotated_at = values[0] as string;
+                  if (values[1]) secret.origin = values[1] as string;
                 }
                 return { success: true, results: [] };
               }

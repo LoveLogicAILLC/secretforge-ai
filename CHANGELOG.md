@@ -70,6 +70,9 @@ All notable changes to this repository are documented in this file.
   `repository` entry.
 - `@secretforge/mcp-server`: the `secretforge-mcp` binary has a `#!/usr/bin/env node` shebang so a
   global install runs, and the `validate_security` framework list is defined once.
+- `@secretforge/api`: rotating a generated secret with a caller-supplied `value` now marks it
+  `imported` (KV and D1). Previously it stayed `generated`, so a later rotation without a value
+  passed the guard and overwrote the real credential with a random one.
 - `@secretforge/mcp-server`: `rotate_secret` sends the JSON body the API requires and reports a
   rejected request instead of "rotated successfully"; `validate_security` and `search_documentation`
   throw on HTTP errors; the `SECRETFORGE_API` endpoint override the README documents now works.
